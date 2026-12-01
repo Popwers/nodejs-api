@@ -5,7 +5,7 @@ description: Drive the nodejs-api HTTPS Express API (planning.jourdefete.re back
 
 # Verify nodejs-api
 
-This skill drives `Popwers/nodejs-api`. The surface is an HTTP API. There is no UI and no CLI. `index.js` serves HTTPS on a **Unix socket** named `passenger`, placed in the process working directory, not on a TCP port. MySQL settings come from `HOST`, `USER`, `PASSWORD` and `DATABASE`. The port is always the driver default, 3306. Socket.io runs on the same server.
+This skill drives `Popwers/nodejs-api`. The surface is an HTTP API. There is no UI and no CLI. `index.js` serves HTTPS on a **Unix socket** named `passenger`, placed in the process working directory, not on a TCP port. MySQL settings come from `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_DATABASE` and optional `DB_PORT` (the old names `HOST`, `USER`, `PASSWORD` and `DATABASE` are the fallback, and the helper exports those). The helper's MariaDB listens on the driver default port, 3306. Socket.io runs on the same server.
 
 Read `features/README.md` before you drive anything. Each feature file is a recipe. Do not invent other entry points.
 
@@ -32,7 +32,7 @@ $V launch
 
 The instance is ready when `launch` ends with the doctor output `doctor: ready`. That needs both log lines `> Server Ready` and `> SQL Database Ready`, plus a live 404 over the socket.
 
-Manual equivalent of the product command, which is `make run`: export `HOST USER PASSWORD DATABASE TOKEN_KEY`, then run `make run` in the repo. That writes `certificates/` and the `passenger` socket into the repo root, both gitignored. Use it only when the helper cannot run. **`USER` is also the login shell's variable, so always set it explicitly.**
+Manual equivalent of the product command, which is `make run`: export `DB_HOST DB_USER DB_PASSWORD DB_DATABASE TOKEN_KEY`, then run `make run` in the repo. That writes `certificates/` and the `passenger` socket into the repo root, both gitignored. Use it only when the helper cannot run.
 
 Isolation: only one instance per `VERIFY_DIR`. `launch` refuses to start when `state.env` already exists. A second parallel instance needs its own `VERIFY_DIR` **and** its own `VERIFY_DB_HOST` (for example `127.0.0.43`). On a machine shared by several verify jobs, take that machine's live lock before `launch` and release it after `cleanup`.
 
@@ -48,11 +48,10 @@ Doctor is read-only. Exit 0 means the instance is worth driving. It checks that:
 - MariaDB answers on `VERIFY_DB_HOST:3306` as `verify`;
 - the app pid is alive;
 - `app.log` has `> Server Ready` and `> SQL Database Ready`;
-- `app.log` has no `> Reconnecting to Database`. After a lost MySQL connection the app reconnects and logs `> SQL Database Ready` again, but the routers keep the dead connection, so every `/api` and `/auth` route answers 500 until a relaunch. The 404 check cannot see that;
 - the socket exists;
 - `GET /__doctor` over the socket returns 404 (the final `app.use` handler).
 
-The socket file survives an app crash, so the pid check and the 404 check are the real signals. One packet is known to crash the app: a socket.io `authenticate` with no payload (see `features/realtime-socket.md`). A killed MySQL connection leaves the app alive but unusable (see `features/api-resources.md`). After any 500 or any hand-made socket.io packet, run doctor again. If it fails, read `$V logs 40`, then `$V cleanup && $V launch`. Never drive an instance this run did not start. Never point any command at planning.jourdefete.re or a production database.
+The socket file survives an app crash, so the pid check and the 404 check are the real signals. The pool replaces a lost MySQL connection on the next query. After any 500 or any hand-made socket.io packet, run doctor again. If it fails, read `$V logs 40`, then `$V cleanup && $V launch`. Never drive an instance this run did not start. Never point any command at planning.jourdefete.re or a production database.
 
 ## Drive
 
