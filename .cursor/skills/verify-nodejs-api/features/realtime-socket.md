@@ -6,7 +6,7 @@ The planning client opens a socket.io connection and sends `authenticate` with `
 
 - A valid token in `authenticate` gets `authenticated` back.
 - With no `authenticate` within 5 seconds, the server disconnects the socket (`41`).
-- A bad token gets disconnected right away (`41`).
+- A bad token, or an `authenticate` with no string `token`, gets disconnected right away (`41`).
 - A successful POST, PUT or DELETE emits `subscribe<Resource>` to every connected socket. A write that answers 500 emits nothing.
 
 ## How to get to it (user POV)
@@ -33,7 +33,6 @@ Proof: the first watch shows `<- 42["authenticated"]`, then `<- 42["subscribeCli
 
 ## Gotchas
 
-- **An `authenticate` event with no payload crashes the process.** `ioAuth` reads `data.token` without a guard (`middleware/auth.js`), so `42["authenticate"]` throws `TypeError` and kills the app (doctor: `FAIL app pid … alive`). Any client can do this before authenticating. Report it, then `$V cleanup && $V launch`.
 - **An unauthenticated socket receives broadcasts** during its 5-second grace period. `ioAuth` tries to hide it with `delete socketio.sockets[socket.id]`, which does nothing in socket.io 4. The `--no-auth` watch above shows `<- 42["subscribeClients"]` before `<- 41`.
 - The transport is polling only. The helper never upgrades to WebSocket (the server offers it), and `serveClient: false` means there is no `/socket.io/socket.io.js`.
 - The server pings every 25 seconds (`pingInterval: 25000`, `pingTimeout: 20000` in the handshake). The helper answers `2` with `3`, so long watches stay open.
