@@ -73,7 +73,7 @@ $V logs 40
 
 - `--auth` and `socket watch` use the login token. When there is none, they use the minted token, if `token --mint` has run. Otherwise they try to log in. `$V token` never returns a minted token.
 - `--auth` sends the token in `x-access-token`. The only other place that works is `?token=`. `middleware/auth.js` also reads a body `token` and a `token` cookie, but no body or cookie parser is mounted, so both get 403 (see `features/auth-guard.md`).
-- Bodies are **form fields** (`-F` multipart, or `--data-urlencode` urlencoded). `middleware/formidable.js` parses them.
+- Bodies are **form fields** (`-F` multipart, or `--data-urlencode` urlencoded) to match the client; `middleware/formidable.js` also parses `application/json`.
 - Raw curl when needed: `curl -sk --unix-socket /tmp/verify-nodejs-api/run/passenger https://localhost/<path>`. `-k` is required because the certificate is self-signed.
 - To watch socket events while you write, run in one shell command: `($V socket watch 8 >/dev/null 2>&1 &); sleep 2; <write>; sleep 7`. Then read the newest `*-socket-watch.txt`.
 
