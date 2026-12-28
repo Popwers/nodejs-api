@@ -4,7 +4,7 @@ The planning client lists, reads, creates, updates and deletes four resources: `
 
 ## Sub-features
 
-- `GET /api/<resource>` gives `200 {"statut":"success","results":[rows]}`, every row by default. With `?limit` or `?offset` it pages by `id` (at most `LIST_MAX_ROWS` rows, default 10000) and answers `400` to a value that is not a whole number.
+- `GET /api/<resource>` gives `200 {"statut":"success","results":[rows]}`, every row by default. With `?limit` or `?offset` it pages by `id` (at most `LIST_MAX_ROWS` rows, default 10000) and answers plain text `400 Paramètres de pagination invalides.` when `limit < 1` or either value is not a whole number.
 - `GET /api/<resource>/:id` gives `200 {"statut":"success","results":[row]}`, or `[]` when the id is unknown.
 - `POST /api/<resource>` takes form fields straight into `INSERT ... SET ?`, answers `200` with the MySQL OK packet (`affectedRows`, `insertId`) and emits `subscribe<Resource>`.
 - `PUT /api/<resource>/:id` takes form fields into `UPDATE ... SET ?`, answers `200` with the OK packet and emits `subscribe<Resource>`.
@@ -42,7 +42,7 @@ Proof per route: the request evidence plus a `$V sql` read showing the row creat
 
 - A `200` proves the query ran, not that a row changed. `PUT` or `DELETE` on an unknown id answers `200` with `affectedRows: 0` and still emits `subscribe<Resource>`. Only `$V sql` proves a write.
 - `:id` is bound as a parameter (`WHERE ?? = ?`). `GET /api/lieux/999%22%20OR%20%221%22=%221` returns `[]`. MySQL casts a string id to a number, so `1" OR "1"="1` matches id 1 only.
-- `middleware/formidable.js` keeps the last value of a repeated field. Both multipart (`-F`) and urlencoded (`--data-urlencode`) bodies work. A body formidable cannot parse answers `400 {"statut":"failed","results":"Parsing error"}`, writes nothing and emits nothing: `$V http --auth --name parse-err POST /api/clients -H 'Content-Type: multipart/form-data; boundary=xx' --data-binary garbage`.
+- `middleware/formidable.js` keeps the last value of a repeated field. Multipart (`-F`), urlencoded (`--data-urlencode`), and JSON (`application/json`) bodies all work. A body formidable cannot parse answers `400 {"statut":"failed","results":"Parsing error"}`, writes nothing and emits nothing: `$V http --auth --name parse-err POST /api/clients -H 'Content-Type: multipart/form-data; boundary=xx' --data-binary garbage`.
 - The routers share one MySQL pool, which replaces a lost connection on the next query.
 - `scaffolding/schema.sql` columns (`nom`, `description`) are a guess. The real client fields are not in the repo. A field the table lacks makes the write answer 500.
 - CORS: `corsAuth` reads `req.headers.origin` and, for the four planning origins (`http` and `https`, with and without `www`), sets `Access-Control-Allow-Origin` to that origin plus `Allow-Credentials`, `Allow-Methods` and `Allow-Headers`. An `OPTIONS` from one of them answers 204. Check it with `$V http --auth GET /api/animations -H 'Origin: https://planning.jourdefete.re'`; any other origin gets no `Allow-*` header.

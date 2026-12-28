@@ -21,7 +21,7 @@ This directory is the maintained source for verifying what the planning client c
 
 - Start each recipe from a fresh `launch` unless it says otherwise. The login rate limit (5 per 60 min, failed logins included) changes the state.
 - Run HTTP calls through `$V http`, reads of side effects through `$V sql`, and socket checks through `$V socket watch`. Every call writes evidence.
-- Send bodies as form fields (`-F name=value`), never JSON. The token goes in `x-access-token` (`--auth`).
+- Send bodies as form fields (`-F name=value`) to match the client (`middleware/formidable.js` also parses urlencoded and JSON). The token goes in `x-access-token` (`--auth`).
 - Run `$V doctor` after every request that returned 500 and after any hand-made socket.io packet.
 
 ## Proof and skip reporting
